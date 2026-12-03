@@ -19,7 +19,15 @@ jobs:
         uses: Jimver/cuda-toolkit@v0.2.19
         with:
           cuda: "12.4.0"
-          method: network
+          method: local
+
+      - name: Verify CUDA
+        shell: pwsh
+        run: |
+          $nvcc = Join-Path $env:CUDA_PATH 'bin/nvcc.exe'
+          if (!(Test-Path $nvcc)) { throw "nvcc not found at $nvcc" }
+          & $nvcc --version
+          echo "CUDACXX=$nvcc" >> $env:GITHUB_ENV
 
       - name: Build CUDA DLL
         shell: pwsh
@@ -27,7 +35,7 @@ jobs:
           cmake -S . -B build-dll -A x64 -DENABLE_CUDA=ON -DBUILD_CUDA_DLL=ON -DBUILD_TESTS=OFF
           cmake --build build-dll --config Release --target cuda_engine_dll
           New-Item -ItemType Directory -Force electron/native | Out-Null
-          Copy-Item build-dll/Release/cuda_engine.dll electron/native/
+          Copy-Item build-dll/Release/ics_cuda.dll electron/native/
 
       - name: Install dependencies
         working-directory: electron
