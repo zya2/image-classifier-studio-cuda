@@ -89,10 +89,10 @@ static void setStatus(const std::wstring& s) { setText(g_status, s); }
 static void setStatusU(const std::string& s) { setTextU(g_status, s); }
 
 static HWND mk(const wchar_t* cls, const wchar_t* txt, DWORD style, int x, int y, int w, int h, int id, bool action = false) {
-    HWND h = CreateWindowExW(0, cls, txt, WS_CHILD | WS_VISIBLE | style, x, y, w, h, g_main, (HMENU)(INT_PTR)id, g_inst, nullptr);
-    SendMessageW(h, WM_SETFONT, (WPARAM)g_font, TRUE);
-    if (action) g_actions.push_back(h);
-    return h;
+    HWND win = CreateWindowExW(0, cls, txt, WS_CHILD | WS_VISIBLE | style, x, y, w, h, g_main, (HMENU)(INT_PTR)id, g_inst, nullptr);
+    SendMessageW(win, WM_SETFONT, (WPARAM)g_font, TRUE);
+    if (action) g_actions.push_back(win);
+    return win;
 }
 static HWND label(const wchar_t* txt, int x, int y, int w) {
     return mk(L"STATIC", txt, SS_LEFT, x, y, w, 18, 0);
