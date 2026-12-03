@@ -48,6 +48,7 @@ target_link_libraries(core PUBLIC ${ENGINE_LIB})
 
 if(WIN32)
     add_executable(image-classifier-studio WIN32 src/main.cpp)
+    target_compile_definitions(image-classifier-studio PRIVATE UNICODE _UNICODE)
     target_link_libraries(image-classifier-studio PRIVATE core)
     if(MSVC)
         target_compile_options(image-classifier-studio PRIVATE /utf-8)
