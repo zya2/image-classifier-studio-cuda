@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>画像分類スタジオ｜画像判定AI</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0d1019;
+  --panel: #151a28;
+  --well: #101420;
+  --border: #2a3246;
+  --text: #f1f4fb;
+  --muted: #aab6cc;
+  --accent: #b6a6ff;
+  --accent-ink: #1b1237;
+  --danger: #ffabb5;
+  font-family: "Segoe UI", "Yu Gothic UI", "Hiragino Sans", Meiryo, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 20px; }
+body { margin: 0; background: radial-gradient(ellipse at 40% 0%, #1c1930 0%, var(--bg) 58%) fixed; color: var(--text); }
+button, input, select, textarea { font: inherit; }
+button, input::file-selector-button { cursor: pointer; }
+button, select, input, textarea { min-width: 0; }
+button, a, input, textarea, select { outline-offset: 4px; }
+:focus-visible { outline: 2px solid var(--accent); }
+.topbar { border-bottom: 1px solid #ffffff13; background: #111421c9; }
+.topbar-inner, main { width: min(100% - 64px, 1512px); margin: 0 auto; }
+.topbar-inner { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 72px; }
+.brand { display: flex; align-items: center; gap: 12px; font-size: 1rem; font-weight: 720; }
+.brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--accent-ink); background: linear-gradient(135deg, #d5caff, #9e88f3); }
+.brand-mark::after { content: ""; width: 13px; height: 13px; border: 2px solid currentColor; border-radius: 4px; transform: rotate(45deg); }
+.topbar nav { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.topbar a { color: var(--muted); text-decoration: none; font-size: .86rem; }
+.topbar a:hover { color: var(--text); }
+main { padding: 40px 0 48px; }
+.page-title { margin-bottom: 24px; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(1.7rem, 3vw, 2.55rem); letter-spacing: -.055em; line-height: 1.18; margin-bottom: 9px; }
+h2 { font-size: 1.2rem; letter-spacing: -.02em; line-height: 1.3; }
+h3 { font-size: .92rem; margin-bottom: 9px; }
+p, small { overflow-wrap: anywhere; }
+.note, .page-title p { color: var(--muted); font-size: .84rem; }
+.workspace { display: grid; grid-template-columns: minmax(260px, 310px) minmax(0, 1fr) minmax(270px, 340px); align-items: start; gap: 16px; }
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 18px; min-width: 0; overflow: hidden; }
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 5px 12px; padding: 18px 20px; border-bottom: 1px solid var(--border); }
+.panel-body { padding: 18px 20px; }
+.section + .section { border-top: 1px solid var(--border); margin-top: 17px; padding-top: 17px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+button, input::file-selector-button { border: 1px solid transparent; border-radius: 8px; background: var(--accent); color: var(--accent-ink); padding: 8px 13px; font-weight: 700; font-size: .87rem; min-height: 37px; }
+button:hover, input::file-selector-button:hover { filter: brightness(1.12); }
+button:disabled, input:disabled { opacity: .53; cursor: not-allowed; }
+button.secondary { background: #20283a; border-color: #38425a; color: var(--text); }
+button.danger { background: transparent; border-color: #62404f; color: var(--danger); }
+button.small { font-size: .79rem; padding: 5px 9px; min-height: 32px; }
+.params { display: grid; gap: 11px; }
+.params.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.params label { display: grid; align-content: start; gap: 5px; font-size: .8rem; font-weight: 650; }
+.params input, .params select, .crow input, textarea { width: 100%; border-radius: 8px; border: 1px solid #3a455d; background: var(--well); color: var(--text); padding: 8px 9px; }
+::placeholder { color: #97a5bf; opacity: 1; }
+#profile-note { margin-top: 7px; font-size: .75rem; }
+details.settings { margin-top: 15px; border-top: 1px solid var(--border); }
+summary { cursor: pointer; color: var(--accent); font-weight: 650; padding: 13px 0 2px; font-size: .86rem; }
+details[open] summary { padding-bottom: 12px; }
+details:has(.changed) summary { color: #ffd195; }
+#class-list { margin-top: 7px; border-radius: 8px; }
+.crow { display: grid; grid-template-columns: 17px minmax(0, 1fr) 34px; gap: 7px; align-items: center; margin: 6px 0; }
+.crow .idx { text-align: center; color: var(--muted); font-size: .75rem; }
+.crow button { padding: 0; color: var(--muted); border-color: var(--border); background: var(--well); min-height: 34px; font-size: 1.1rem; }
+.warn, #estimate { margin-top: 9px; background: #1e2638; border-radius: 8px; padding: 8px 10px; font-size: .77rem; color: var(--muted); }
+#estimate:empty, #queue-info:empty { display: none; }
+.warn, #estimate.heavy { background: #322719; color: #ffdbab; }
+.changed { outline: 1px solid #dca86c; outline-offset: 2px; }
+#drop { display: grid; gap: 14px; border: 1px dashed #536184; border-radius: 14px; padding: 12px; background: #121625; }
+#drop.over { outline: 2px solid var(--accent); background: #232040; }
+.preview-stage { min-height: clamp(220px, 27vw, 390px); display: grid; place-items: center; position: relative; overflow: hidden; border-radius: 9px; background-color: #0e1220; background-image: radial-gradient(#33405a 1px, transparent 1px); background-size: 18px 18px; }
+#preview { display: block; width: min(100% - 28px, 330px); height: auto; border-radius: 9px; background: white; }
+.preview-stage[data-empty="true"] #preview { visibility: hidden; }
+.preview-placeholder { display: none; position: absolute; inset: 0; place-content: center; justify-items: center; text-align: center; gap: 12px; padding: 12px; color: var(--muted); font-size: .88rem; pointer-events: none; }
+.preview-stage[data-empty="true"] .preview-placeholder { display: grid; }
+.frame-icon { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 15px; border: 1px solid #64589b; color: #cabdff; background: #211b37; font-size: 1.4rem; line-height: 1; }
+.file-tools { display: grid; justify-items: center; gap: 6px; padding: 0 4px 3px; text-align: center; }
+#file { width: min(100%, 310px); font-size: .81rem; color: var(--muted); }
+#file::file-selector-button { margin-right: 9px; background: #222a3f; color: var(--text); border-color: #3b4660; }
+.preview-controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-top: 15px; gap: 12px; }
+.input-preview { display: flex; align-items: center; gap: 9px; font-size: .78rem; color: var(--muted); }
+#ai-view { image-rendering: pixelated; width: 45px; height: 45px; border: 1px solid #536184; border-radius: 7px; }
+.preview-controls .row { margin: 0; }
+#queue-info { margin-top: 9px; }
+.result-summary { border: 1px solid var(--border); border-radius: 12px; background: var(--well); padding: 13px 14px; }
+#title-view { font-size: .8rem; overflow-wrap: anywhere; color: var(--muted); }
+.prediction { display: block; font-size: clamp(1.5rem, 3vw, 2.4rem); line-height: 1.25; font-weight: 730; letter-spacing: -.04em; overflow-wrap: anywhere; }
+#bars { display: grid; gap: 9px; margin-top: 14px; }
+.bar-container { display: grid; grid-template-columns: minmax(52px, .88fr) minmax(42px, 1fr) 49px; align-items: center; gap: 8px; font-size: .78rem; }
+.bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { height: 7px; border-radius: 20px; background: #293348; overflow: hidden; }
+.bar { height: 100%; border-radius: inherit; transition: width .18s; }
+.bar-val { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+#train-buttons { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+#train-buttons button { color: var(--text); background: #20283a; border-color: #404b65; border-left: 3px solid var(--class-color, var(--accent)); overflow-wrap: anywhere; font-size: .8rem; }
+#dataset-info { margin-top: 10px; }
+.status-line { margin: 0 0 16px; padding: 9px 13px; border-radius: 9px; border: 1px solid var(--border); background: #171e2e; }
+#status { color: #d5e0f6; font-size: .83rem; overflow-wrap: anywhere; }
+#status.err { color: var(--danger); }
+.data-panel { margin-top: 16px; }
+textarea { display: block; resize: vertical; min-height: 116px; margin-top: 10px; font: .8rem/1.65 Consolas, ui-monospace, monospace; }
+dialog { max-width: min(90vw, 30rem); border: 1px solid var(--border); border-radius: 16px; padding: 22px; color: var(--text); background: var(--panel); }
+dialog::backdrop { background: #080a13b8; }
+@media (max-width: 1100px) {
+  .workspace { grid-template-columns: minmax(240px, .8fr) minmax(0, 1.2fr); }
+  #model { grid-row: span 2; }
+}
+@media (max-width: 680px) {
+  .topbar-inner, main { width: calc(100% - 28px); }
+  .topbar-inner { min-height: 0; padding: 12px 0; align-items: flex-start; flex-direction: column; gap: 8px; }
+  .topbar nav { gap: 8px 16px; }
+  main { padding-top: 23px; }
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  #model { grid-row: auto; }
+  .panel-head, .panel-body { padding: 14px; }
+  .preview-stage { min-height: 210px; }
+}
+@media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
+
+[hidden] { display: none !important; }
+main, .panel-head > *, .panel-body > *, .row > *, #bars > *, #train-buttons > * { min-width: 0; }
+.note, .warn, #estimate, #status, #replace-message, button, summary, label, .bar-label, .topbar a { overflow-wrap: anywhere; }
+.row > button, #train-buttons > button { max-width: 100%; white-space: normal; }
+.bar-label { white-space: normal; }
+.bar-container { grid-template-columns: minmax(0, 1fr) minmax(35px, 1fr) minmax(40px, auto); }
+#model-json { overflow-wrap: anywhere; }
+.display-option { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 14px; margin-top: 12px; }
+.display-option label { display: inline-flex; align-items: center; gap: 8px; font-size: .87rem; font-weight: 650; cursor: pointer; }
+.display-option input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--accent); flex: none; }
+#json-edit-hint { margin-top: 8px; }
+#condition-help, #lr-hint { margin-top: 5px; }
+@media (max-width: 360px) { .params.pair { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>画像判定AI</div>
+    <nav aria-label="ワークスペース"><a href="#model">モデル設定</a><a href="#images">画像と判定</a><a href="#data">モデルデータ</a></nav>
+  </div>
+</header>
+<main>
+  <div class="page-title">
+    <h1>画像分類スタジオ</h1>
+    <p>見本の画像から分類モデルを学習し、新しい画像を判定します。</p>
+  </div>
+  <div class="status-line"><div id="status" role="status" aria-atomic="true">モデルを作成するか、保存済みのJSONを開いてください。</div></div>
+  <div class="workspace">
+    <section class="panel" id="model" aria-labelledby="model-heading">
+      <header class="panel-head"><h2 id="model-heading">モデル設定</h2></header>
+      <div class="panel-body">
+        <div class="section">
+          <div class="params">
+            <label>初期値プロファイル<select id="p-profile"><option value="light">軽量</option><option value="standard">標準</option><option value="high">大規模</option></select></label>
+          </div>
+          <p class="note" id="profile-note">選択すると推奨の初期値を入力します。各数値はあとから変更できます。</p>
+        </div>
+        <div class="section">
+          <div class="params"><label>判定条件のメモ<input id="p-cond" placeholder="例：果物の種類を見分ける" aria-describedby="condition-help"></label></div>
+          <p class="note" id="condition-help">確認用のメモです。学習には使われません。</p>
+          <h3 class="row">分類ラベル</h3>
+          <div id="class-list"></div>
+          <div id="class-err" class="warn" role="status" style="display:none"></div>
+          <div class="row"><button class="secondary small" id="add-class">＋ ラベルを追加</button><span class="note">2〜20件</span></div>
+        </div>
+        <details class="settings">
+          <summary>モデル構造と学習設定</summary>
+          <h3>モデル構造</h3>
+          <div class="params">
+            <label>入力サイズ（一辺・px）<input id="p-size" type="number" min="4" value="12"></label>
+            <label>画像の切り取り方<select id="p-fit"><option value="crop">中央を正方形に切り抜く</option><option value="stretch">全体を正方形に縮める</option></select></label>
+            <label>隠れ層のノード数<input id="p-hidden" value="16" placeholder="例：64,32"><span class="note">層ごとにカンマで区切ります。</span></label>
+            <label>活性化関数<select id="p-act"><option value="relu">ReLU（He初期化）</option><option value="sigmoid">シグモイド（Xavier初期化）</option></select></label>
+          </div>
+          <div id="estimate"></div>
+          <div class="section">
+            <h3>学習設定</h3>
+            <div class="params pair">
+              <label>学習率<input id="p-lr" type="number" step="0.001" value="0.02" aria-describedby="lr-hint"></label>
+              <label>学習の周回数<input id="p-epochs" type="number" min="1" value="20"></label>
+              <label>重み減衰（L2）<input id="p-wd" type="number" step="0.0001" value="0.0001"></label>
+              <label>データ拡張<select id="p-aug"><option value="1">オン</option><option value="0">オフ</option></select></label>
+              <label>ラベル別の保存上限<input id="p-cap" type="number" min="1" value="30"></label>
+              <label>復習枚数<input id="p-replay" type="number" min="0" value="20"></label>
+            </div>
+            <p id="lr-hint" class="note"></p>
+          </div>
+        </details>
+        <div id="struct-warn" class="warn" role="status" style="display:none"></div>
+        <div class="row">
+          <button id="generate-model">モデルを作成</button>
+          <button class="secondary" id="browse-json">JSONを開く</button>
+          <input id="json-file" type="file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="images" aria-labelledby="images-heading">
+      <header class="panel-head"><h2 id="images-heading">入力画像</h2><span class="note">JPG / PNG</span></header>
+      <div class="panel-body">
+        <div id="drop">
+          <div id="preview-stage" class="preview-stage" data-empty="true">
+            <canvas id="preview" width="200" height="200" role="img" aria-label="選択した画像のプレビュー"></canvas>
+            <div class="preview-placeholder" aria-hidden="true"><span class="frame-icon">＋</span>画像をここにドロップ</div>
+          </div>
+          <div class="file-tools">
+            <input id="file" type="file" accept="image/jpeg,image/png" multiple aria-label="判定または学習に使用する画像を選択">
+            <p class="note">複数選択で一括学習できます（最大200枚）。</p>
+          </div>
+        </div>
+        <p class="note" id="queue-info"></p>
+        <div class="preview-controls">
+          <div class="input-preview"><canvas id="ai-view" width="12" height="12" role="img" aria-label="モデルに入力する縮小画像"></canvas><span>縮小後の入力</span></div>
+          <div class="row"><button class="secondary" id="clear-image">選択を解除</button><button id="predict-image">画像を判定</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="results" aria-labelledby="results-heading">
+      <header class="panel-head"><h2 id="results-heading">判定と学習</h2></header>
+      <div class="panel-body">
+        <div class="section">
+          <div class="result-summary"><span class="note">判定結果</span><strong id="pred-label" class="prediction" aria-live="polite">未判定</strong><div id="title-view"></div></div>
+          <div id="bars" aria-label="ラベル別のスコア"></div>
+        </div>
+        <div class="section">
+          <h3>正解ラベルで学習</h3>
+          <p class="note">選択中の画像すべてに、同じラベルを付けて学習します。</p>
+          <div id="train-buttons"></div>
+        </div>
+        <div class="section">
+          <h3>学習サンプル</h3>
+          <div class="note" id="dataset-info"></div>
+          <div id="class-warn" class="warn" style="display:none"></div>
+          <div class="row"><button class="secondary small" id="undo-train">直前の学習を取り消す</button><button class="danger small" id="reset-dataset">サンプルを削除</button></div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <section class="panel data-panel" id="data" aria-labelledby="data-heading">
+    <header class="panel-head"><h2 id="data-heading">モデルデータ</h2><span class="note">JSON</span></header>
+    <div class="panel-body">
+      <p class="note" id="json-help">分類ラベル・学習済みの重み・サンプルをまとめて保存できます。未適用の構造設定も下書きとして保存します。復元するにはJSONを開くか、下の欄に貼り付けてください。</p>
+      <div class="display-option">
+        <label><input type="checkbox" id="show-full-json" aria-controls="model-json" aria-describedby="display-json-help">JSONを全文表示</label>
+        <span class="note" id="display-json-help">オフでも保存・コピー・学習・判定ができます。</span>
+      </div>
+      <textarea id="model-json" aria-label="モデルデータのJSON" aria-describedby="json-help json-edit-hint" placeholder="保存済みのJSONをここに貼り付けて読み込めます。" spellcheck="false"></textarea>
+      <p class="note" id="json-edit-hint" hidden>大きなJSONを編集中です。「変更を適用」で内容を確認・反映します。</p>
+      <div class="row"><button class="secondary" id="apply-json" hidden>変更を適用</button><button id="save-json">JSONを保存</button><button class="secondary" id="copy-json">JSONをコピー</button><button class="danger" id="clear-model">モデルを消去</button></div>
+    </div>
+  </section>
+</main>
+<dialog id="replace-dialog" aria-labelledby="replace-message">
+  <p id="replace-message"></p>
+  <form method="dialog" class="row">
+    <button class="secondary" value="cancel" autofocus>キャンセル</button>
+    <button value="replace">モデルを置き換える</button>
+  </form>
+</dialog>
+<script>
+/* ================= 定数・プロファイル ================= */
+const MAX_CLASSES = 20, MAX_BATCH = 200, TA_LIMIT = 1500000;
+const JSON_EMPTY_HINT = '保存済みのJSONをここに貼り付けて読み込めます。';
+const JSON_HIDDEN_HINT = 'モデルのJSONは非表示です。全文を見るには「JSONを全文表示」をオンにしてください。';
+const LARGE_MODEL_WEIGHTS = 5000000;
+const LEVELS = 9, FITS = ['crop', 'stretch'];
+const PROFILES = {
+  light:    { label: '軽量',   size: 12, hidden: '16',      epochs: 20, cap: 30,  replay: 20,  max: { size: 32,  node: 512,  layers: 4,  epochs: 200 } },
+  standard: { label: '標準',   size: 24, hidden: '64,32',   epochs: 30, cap: 60,  replay: 40,  max: { size: 64,  node: 1024, layers: 6,  epochs: 1000 } },
+  high:     { label: '大規模', size: 48, hidden: '256,128', epochs: 50, cap: 200, replay: 100 }
+};
+const PAL = ['#b6a6ff', '#67ddc4', '#72baff', '#ffb377', '#f499d3', '#c0df76', '#f994a5', '#80dbfa', '#c9cfe7', '#f4ce6c'];
+const palette = i => PAL[i % PAL.length];
+
+/* ================= ユーティリティ ================= */
+const $ = id => document.getElementById(id);
+const ta = $('model-json'), showFullJson = $('show-full-json');
+const JSON_DISPLAY_KEY = 'image-classification-studio.full-json';
+function readDisplayPreference() {
+  try { return window.localStorage.getItem(JSON_DISPLAY_KEY) === 'on'; }
+  catch { return false; }
+}
+let fullJson = readDisplayPreference();
+showFullJson.checked = fullJson;
+
+function showJsonEditHint(pending) {
+  $('json-edit-hint').hidden = !pending;
+  $('apply-json').hidden = !pending;
+}
+function changeJsonDisplay() {
+  const requested = showFullJson.checked;
+  const dirty = Boolean(Store.model || ta.value) && ta.value !== Store.str;
+  if (busy || dirty) {
+    showFullJson.checked = fullJson;
+    if (dirty) setStatus('編集内容を確定してから表示設定を変更してください。', true);
+    return;
+  }
+  fullJson = requested;
+  try { window.localStorage.setItem(JSON_DISPLAY_KEY, fullJson ? 'on' : 'off'); }
+  catch { /* 保存が制限される環境では、この画面を開いている間だけ反映する */ }
+  if (Store.model) Store.render(Store.serialize());
+}
+const isNum = Number.isFinite;
+const hasOwn = (obj, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key);
+const weightCount = layers => layers.slice(1).reduce((sum, n, i) => sum + n * layers[i], 0);
+const intOr = (v, def, min) => Number.isSafeInteger(v) ? Math.max(min, v) : def;
+const rnd = n => Math.floor(Math.random() * n);
+const tick = () => new Promise(r => setTimeout(r));
+const inN = size => size * size * 3;
+const validSize = size => Number.isSafeInteger(size) && size >= 4 && Number.isSafeInteger(inN(size));    // 入力ノード数（RGB）
+const profile = () => PROFILES[$('p-profile').value];
+function el(tag, props = {}, kids = []) { const e = document.createElement(tag); Object.assign(e, props); kids.forEach(k => e.appendChild(k)); return e; }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function randn() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function softmax(a) { const mx = Math.max(...a), e = a.map(v => Math.exp(v - mx)), s = e.reduce((x, y) => x + y, 0); return e.map(v => v / s); }
+const ACT = {
+  relu:    { f: x => x > 0 ? x : 0,          d: y => y > 0 ? 1 : 0 },
+  sigmoid: { f: x => 1 / (1 + Math.exp(-x)), d: y => y * (1 - y) }
+};
+function confirmReplace(message, action = 'モデルを置き換える') {
+  const dialog = $('replace-dialog');
+  if (typeof dialog.showModal !== 'function') return Promise.resolve(window.confirm(message));
+  if (dialog.open) return Promise.resolve(false);
+  $('replace-message').textContent = message;
+  dialog.querySelector('[value=replace]').textContent = action;
+  try { dialog.showModal(); } catch { return Promise.resolve(window.confirm(message)); }
+  const form = dialog.querySelector('form');
+  return new Promise(resolve => {
+    const finish = accepted => {
+      form.removeEventListener('submit', submit);
+      dialog.removeEventListener('cancel', cancel);
+      dialog.close();
+      resolve(accepted);
+    };
+    const submit = event => { event.preventDefault(); finish(event.submitter?.value === 'replace'); };
+    const cancel = event => { event.preventDefault(); finish(false); };
+    form.addEventListener('submit', submit);
+    dialog.addEventListener('cancel', cancel);
+  });
+}
+function setStatus(msg, isErr) { const s = $('status'); s.textContent = msg; s.className = isErr ? 'err' : ''; }
+
+/* ================= Model: 多層ニューラルネット =================
+   m = { condition, classes:[名前..], size, fit, layers:[size*size*3,..,出力数], act, W, B } */
+const Model = {
+  create(hidden, actName, size, fit, classes) {
+    const layers = [inN(size), ...hidden, classes.length], W = [], B = [];
+    for (let l = 0; l < layers.length - 1; l++) {
+      const [nin, nout] = [layers[l], layers[l + 1]];
+      const he = actName === 'relu' && l < layers.length - 2;
+      const sd = Math.sqrt((he ? 2 : 1) / nin);
+      W.push(Array.from({ length: nout }, () => Array.from({ length: nin }, () => randn() * sd)));
+      B.push(new Array(nout).fill(0));
+    }
+    return { classes: classes.slice(), size, fit, layers, act: actName, W, B };
+  },
+  forward(m, x) {
+    const acts = [x], last = m.W.length - 1;
+    let a = x;
+    m.W.forEach((Wl, l) => {
+      const z = Wl.map((w, i) => { let s = m.B[l][i]; for (let j = 0; j < a.length; j++) s += w[j] * a[j]; return s; });
+      a = l === last ? softmax(z) : z.map(ACT[m.act].f);
+      acts.push(a);
+    });
+    return acts;
+  },
+  train(m, x, label, lr, wd) {           // softmax+クロスエントロピーの誤差逆伝播
+    const acts = Model.forward(m, x), dact = ACT[m.act].d;
+    let delta = acts[acts.length - 1].map((o, i) => (i === label ? 1 : 0) - o);
+    for (let l = m.W.length - 1; l >= 0; l--) {
+      const Wl = m.W[l], aPrev = acts[l];
+      let next = null;
+      if (l > 0) {
+        next = new Array(aPrev.length).fill(0);
+        Wl.forEach((w, i) => { for (let j = 0; j < aPrev.length; j++) next[j] += delta[i] * w[j]; });
+        next = next.map((v, j) => v * dact(aPrev[j]));
+      }
+      Wl.forEach((w, i) => {
+        const g = lr * delta[i];
+        for (let j = 0; j < aPrev.length; j++) w[j] += g * aPrev[j] - lr * wd * w[j];
+        m.B[l][i] += g;
+      });
+      delta = next;
+    }
+  },
+  isFinite: m => m.W.every(Wl => Wl.every(r => r.every(isNum))) && m.B.every(b => b.every(isNum)),
+  validate(m) {                          // 貼り付け・ファイルのJSONを検査。旧形式(True/False版)は読み替える
+    const bad = msg => { throw new Error(msg); };
+    if (!m || !Array.isArray(m.layers) || !Array.isArray(m.W) || !Array.isArray(m.B)) bad('形式が違います');
+    if (!hasOwn(ACT, m.act)) bad('活性化関数が不明です');
+    if (!validSize(m.size)) bad('size（入力サイズ）は4以上の、正確に計算できる整数を指定してください');
+    if (!FITS.includes(m.fit)) bad('fit（切り取り方）が不明です');
+    if (m.condition === undefined && typeof m.title === 'string') m.condition = m.title;
+    if (m.classes === undefined && m.layers[m.layers.length - 1] === 2) m.classes = ['False', 'True'];
+    if (!validNames(m.classes)) bad('classes（出力の名前）は、空欄・重複なしの文字列を2〜20個入れてください');
+    if (m.condition !== undefined && typeof m.condition !== 'string') bad('condition は文字列です');
+    const n = inN(m.size), k = m.classes.length;
+    if (m.layers.length < 2 || !m.layers.every(v => Number.isSafeInteger(v) && v > 0)) bad('各層のノード数は正の整数です');
+    if (m.layers[0] !== n || m.layers[m.layers.length - 1] !== k) bad(`入力は${n}（${m.size}×${m.size}×RGB）・出力は${k}である必要があります`);
+    if (m.W.length !== m.layers.length - 1 || m.B.length !== m.W.length) bad('層の数が合いません');
+    if (m.samples !== undefined) {
+      if (!(Array.isArray(m.samples) && m.samples.every(t => typeof t === 'string' && t.length === n + 1 && /^[0-9a-z]$/.test(t[0]) && parseInt(t[0], 36) < k && !/[^0-9]/.test(t.slice(1))))) bad(`samples の形式が違います（各サンプルは 出力番号1文字＋数字${n}文字）`);
+    }
+    m.W.forEach((Wl, l) => {
+      if (!Array.isArray(Wl) || !Array.isArray(m.B[l]) || Wl.length !== m.layers[l + 1] || m.B[l].length !== m.layers[l + 1]) bad(`第${l + 1}層のサイズが合いません`);
+      if (!Wl.every(r => Array.isArray(r) && r.length === m.layers[l])) bad(`第${l + 1}層の重みの列数が合いません`);
+      if (!Wl.every(r => r.every(isNum)) || !m.B[l].every(isNum)) bad(`第${l + 1}層に数値でない値があります（null/NaN。学習が発散して壊れたJSONの可能性）`);
+    });
+  }
+};
+function validNames(a) { return Array.isArray(a) && a.length >= 2 && a.length <= MAX_CLASSES && a.every(n => typeof n === 'string' && n.trim()) && new Set(a.map(n => n.trim())).size === a.length; }
+
+/* ================= Samples: 復習用の記憶（出力ごとに上限つき） ================= */
+const Samples = {
+  list: [], n: 2,                        // list: { x:[size*size*3], y:出力番号 } xは量子化済み(0〜1) / n: 出力の数
+  quantize: v => Math.round(v * LEVELS) / LEVELS,
+  encode: s => s.y.toString(36) + s.x.map(v => Math.round(v * LEVELS)).join(''),
+  decode: arr => arr.map(t => ({ y: parseInt(t[0], 36), x: Array.from(t.slice(1), c => +c / LEVELS) })),
+  counts() { const c = new Array(this.n).fill(0); this.list.forEach(s => { if (s.y < this.n) c[s.y]++; }); return c; },
+  enforceCap(cap, keep) {                // keep: 今回の画像(Set)。できるだけ残し、超えたらランダムに捨てる
+    const groups = Array.from({ length: this.n }, () => ({ recent: [], older: [] }));
+    for (const sample of this.list) groups[sample.y][keep.has(sample) ? 'recent' : 'older'].push(sample);
+    const removed = new Set();
+    for (const { recent, older } of groups) {
+      let excess = recent.length + older.length - cap;
+      for (const group of [older, recent]) while (excess > 0 && group.length) {
+        const i = rnd(group.length);
+        removed.add(group[i]);
+        group[i] = group[group.length - 1];
+        group.pop();
+        excess--;
+      }
+    }
+    if (removed.size) this.list = this.list.filter(sample => !removed.has(sample));
+  },
+  pickBalanced(pool, k) {                // 各出力に均等になるよう k 枚選ぶ
+    if (!k || !pool.length) return [];
+    const b = Array.from({ length: this.n }, () => []);
+    pool.forEach(s => b[s.y].push(s)); b.forEach(shuffle);
+    const out = [];
+    while (out.length < k && b.some(g => g.length)) for (let d = 0; d < this.n && out.length < k; d++) if (b[d].length) out.push(b[d].pop());
+    return out;
+  },
+  augment(x, size) {                     // ±1pxずらし（端は引き伸ばし）＋ランダム左右反転
+    const dx = rnd(3) - 1, dy = rnd(3) - 1, flip = Math.random() < 0.5, o = new Array(x.length), cl = v => Math.min(size - 1, Math.max(0, v));
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+      const sr = cl(r - dy); let sc = cl(c - dx); if (flip) sc = size - 1 - sc;
+      for (let k = 0; k < 3; k++) o[(r * size + c) * 3 + k] = x[(sr * size + sc) * 3 + k];
+    }
+    return o;
+  },
+  async evaluate(m) {
+    let loss = 0, ok = 0;
+    let t = now();
+    for (const { x, y } of this.list) {
+      const o = Model.forward(m, x).pop();
+      if (!o.every(isNum)) throw new Error('記憶サンプルの判定結果が数値の範囲を超えました');
+      loss -= Math.log(Math.max(o[y], 1e-12));
+      if (o.indexOf(Math.max(...o)) === y) ok++;
+      if (now() - t > 50) { await tick(); t = now(); }
+    }
+    return { loss: loss / this.list.length, acc: ok / this.list.length };
+  }
+};
+function updateDatasetInfo() {
+  const names = currentOutNames(), c = Samples.counts();
+  $('dataset-info').textContent = `保存済み ${Samples.list.length}枚（ラベルごとの上限 ${Settings.get().cap}枚）／ ` + names.map((n, i) => `${n}:${c[i] ?? 0}`).join('  ');
+  const missing = names.filter((n, i) => !c[i]), w = $('class-warn');
+  w.style.display = Samples.list.length && missing.length ? 'block' : 'none';
+  w.textContent = `見本が不足しているラベル：${missing.map(n => `「${n}」`).join(' ')}。ラベルごとに見本を用意すると、判定の偏りを抑えられます。`;
+}
+
+/* ================= 出力（クラス）の設定欄 ================= */
+let uiClasses = ['True', 'False'], outNames = [], classLayoutChanged = false;
+function cleanNames() { return uiClasses.map(s => s.trim()); }
+function currentOutNames() {            // 画面に出す出力名（モデルがあれば、出力数が同じ間だけ入力欄の名前を反映）
+  const m = Store.peek(), ok = validNames(uiClasses);
+  if (m) return !classLayoutChanged && ok && uiClasses.length === m.classes.length ? cleanNames() : m.classes;
+  return uiClasses.map((s, i) => s.trim() || `出力${i + 1}`);
+}
+function renderClassList() {
+  const box = $('class-list'); box.innerHTML = '';
+  uiClasses.forEach((name, i) => {
+    const inp = el('input', { value: name, placeholder: `ラベル ${i + 1}` });
+    inp.setAttribute('aria-label', `分類ラベル ${i + 1}`);
+    inp.addEventListener('input', () => { uiClasses[i] = inp.value; onClassEdit(); });
+    inp.addEventListener('change', onSettingChange);
+    const rm = el('button', { textContent: '×', title: 'このラベルを削除', disabled: busy }); rm.setAttribute('aria-label', `ラベル ${i + 1} を削除`); rm.onclick = () => removeClass(i);
+    box.appendChild(el('div', { className: 'crow' }, [el('span', { className: 'idx', textContent: String(i + 1) }), inp, rm]));
+  });
+}
+function updateClassError() {
+  const err = $('class-err'), ok = validNames(uiClasses);
+  err.style.display = ok ? 'none' : 'block';
+  err.textContent = '分類ラベルは2〜20件です。すべて異なる名前を入力してください。';
+  return ok;
+}
+function onClassEdit() {
+  updateClassError();
+  renderOutputs(currentOutNames()); checkStructure(); updateDatasetInfo();
+}
+function addClass() {
+  if (busy) return;
+  if (uiClasses.length >= MAX_CLASSES) { setStatus(`分類ラベルは最大${MAX_CLASSES}個です`, true); return; }
+  classLayoutChanged = true;
+  uiClasses.push(`出力${uiClasses.length + 1}`); renderClassList(); onClassEdit(); saveSettings();
+}
+function removeClass(i) {
+  if (busy) return;
+  if (uiClasses.length <= 2) { setStatus('分類ラベルは最低2件必要です。', true); return; }
+  classLayoutChanged = true;
+  uiClasses.splice(i, 1); renderClassList(); onClassEdit(); saveSettings();
+}
+function renderOutputs(names) {         // 結果のバーと、学習ボタンを作り直す
+  outNames = names.slice();
+  $('pred-label').textContent = '未判定';
+  $('pred-label').style.color = '';
+  const box = $('bars'); box.innerHTML = '';
+  outNames.forEach((n, i) => {
+    const bar = el('div', { className: 'bar', id: 'bar-' + i }); bar.style.width = '0%'; bar.style.background = palette(i);
+    box.appendChild(el('div', { className: 'bar-container' }, [el('div', { className: 'bar-label', textContent: n, title: n }), el('div', { className: 'bar-track' }, [bar]), el('div', { className: 'bar-val', id: 'val-' + i, textContent: '0%' })]));
+  });
+  renderTrainButtons();
+}
+function renderTrainButtons() {
+  const box = $('train-buttons'), n = queue.length; box.innerHTML = '';
+  outNames.forEach((name, i) => {
+    const b = el('button', { textContent: n > 1 ? `${n}枚すべてを「${name}」として学習` : `「${name}」として学習`, disabled: busy });
+    b.style.setProperty('--class-color', palette(i)); b.onclick = () => trainLabel(i); box.appendChild(b);
+  });
+}
+
+/* ================= Settings: 設定欄 ⇔ JSON ================= */
+const TRAIN_DEFAULTS = { lr: 0.02, epochs: 20, wd: 0.0001, aug: true, cap: 30, replay: 20 };
+const Settings = {
+  get() {
+    return {
+      lr: $('p-lr').valueAsNumber, epochs: intOr($('p-epochs').valueAsNumber, TRAIN_DEFAULTS.epochs, 1),
+      wd: $('p-wd').value === '' && !$('p-wd').validity.badInput ? 0 : $('p-wd').valueAsNumber, aug: $('p-aug').value === '1',
+      cap: intOr($('p-cap').valueAsNumber, 30, 1), replay: intOr($('p-replay').valueAsNumber, 20, 0)
+    };
+  },
+  put(c) {
+    $('p-lr').value = c.lr; $('p-epochs').value = c.epochs; $('p-wd').value = c.wd;
+    $('p-aug').value = c.aug ? '1' : '0'; $('p-cap').value = c.cap; $('p-replay').value = c.replay;
+  },
+  apply(m) {                             // JSON → 設定欄（判定条件・出力・構造・学習設定）
+    $('p-cond').value = m.condition ?? '';
+    $('p-profile').value = hasOwn(PROFILES, m.profile) ? m.profile : 'light';
+    $('p-size').value = m.size; $('p-fit').value = m.fit; $('p-hidden').value = m.layers.slice(1, -1).join(','); $('p-act').value = m.act;
+    const cfg = { ...TRAIN_DEFAULTS }, saved = m.train || {};
+    for (const key of ['lr', 'epochs', 'wd', 'cap', 'replay']) {
+      if (isNum(saved[key])) cfg[key] = saved[key];
+    }
+    if (typeof saved.aug === 'boolean') cfg.aug = saved.aug;
+    this.put(cfg);
+    uiClasses = m.classes.slice();
+    classLayoutChanged = false;
+    applyDesign(m.draft);
+    renderClassList();
+    updateClassError();
+    updateCondView();
+  }
+};
+function updateCondView() { const v = $('p-cond').value.trim(); $('title-view').textContent = v || '判定条件のメモなし'; $('title-view').className = v ? '' : 'empty'; }
+const DESIGN_FIELDS = { size: 'p-size', hidden: 'p-hidden', fit: 'p-fit', act: 'p-act' };
+function readDesign() {
+  const design = {};
+  for (const [key, id] of Object.entries(DESIGN_FIELDS)) design[key] = $(id).value;
+  return { ...design, classes: uiClasses.slice(), classLayoutChanged };
+}
+function applyDesign(draft) {
+  if (!draft || typeof draft !== 'object') return;
+  for (const [key, id] of Object.entries(DESIGN_FIELDS)) {
+    const value = draft[key];
+    if (typeof value !== 'string') continue;
+    if (key === 'fit' && !FITS.includes(value)) continue;
+    if (key === 'act' && !hasOwn(ACT, value)) continue;
+    $(id).value = value;
+  }
+  if (Array.isArray(draft.classes) && draft.classes.length >= 2 && draft.classes.length <= MAX_CLASSES &&
+      draft.classes.every(name => typeof name === 'string')) {
+    uiClasses = draft.classes.slice();
+    classLayoutChanged = draft.classLayoutChanged === true || uiClasses.length !== Store.model.classes.length;
+  }
+}
+function saveSettings() {
+  const model = Store.peek();
+  if (!busy && model) Store.touchMeta(model);
+}
+
+/* ================= Store: モデルデータ欄(textarea)が基準 ================= */
+const Store = {
+  str: null, model: null, json: null,    // str: 欄の内容 / model: 解析済みモデル / json: 保存用の完全なJSON文字列
+  reset() {
+    this.str = this.model = this.json = null;
+    ta.placeholder = JSON_EMPTY_HINT;
+    showJsonEditHint(false);
+  },
+  peek() { return this.model && ta.value === this.str ? this.model : null; },
+  commit(model, json) {
+    this.model = model;
+    this.json = json;
+    this.render(json);
+    Samples.n = model.classes.length;
+  },
+  render(json) {
+    const view = fullJson ? json : '';
+    ta.placeholder = fullJson ? JSON_EMPTY_HINT : JSON_HIDDEN_HINT;
+    if (ta.value !== view) ta.value = view;
+    this.str = ta.value;
+    showJsonEditHint(false);
+  },
+  adopt(json) {
+    json = json.replace(/^\uFEFF/, '');
+    const model = JSON.parse(json);
+    Model.validate(model);
+    const samples = Samples.decode(model.samples || []);
+    this.commit(model, json);
+    Samples.list = samples;
+    Settings.apply(model);
+    renderOutputs(model.classes);
+    checkStructure();
+    updateDatasetInfo();
+    refreshAiView();
+    return model;
+  },
+  load() {                               // 判定・学習の前に必ず通る。空/不正は null
+    const text = ta.value;
+    if (text === this.str) return this.model;
+    if (!text.trim()) {
+      this.reset();
+      Samples.list = [];
+      undoJson = null;
+      updateDatasetInfo();
+      setStatus('モデルを作成するか、保存済みのJSONを開いてください。', true);
+      return null;
+    }
+    try {
+      const model = this.adopt(text);
+      undoJson = null;
+      setStatus(`モデル設定とサンプル（${Samples.list.length}枚）を反映しました。`);
+      return model;
+    } catch (e) {
+      setStatus('JSONを読み込めませんでした。詳細：' + e.message, true);
+      return null;
+    }
+  },
+  names(m) { return !classLayoutChanged && validNames(uiClasses) && uiClasses.length === m.classes.length ? cleanNames() : m.classes; },
+  withSettings(model) {
+    const cfg = Settings.get();
+    const train = { ...model.train, ...cfg };
+    if (!isNum(cfg.lr) || cfg.lr <= 0) train.lr = model.train?.lr ?? TRAIN_DEFAULTS.lr;
+    if (!isNum(cfg.wd) || cfg.wd < 0) train.wd = model.train?.wd ?? TRAIN_DEFAULTS.wd;
+    const out = { ...model, condition: $('p-cond').value, classes: this.names(model),
+      profile: $('p-profile').value, train };
+    const draft = readDesign();
+    const hasDraft = draft.classLayoutChanged || draft.size !== String(model.size) ||
+      draft.hidden !== model.layers.slice(1, -1).join(',') || draft.fit !== model.fit ||
+      draft.act !== model.act || JSON.stringify(draft.classes) !== JSON.stringify(out.classes);
+    if (hasDraft) out.draft = draft;
+    else delete out.draft;
+    return out;
+  },
+  save(model, { round = false } = {}) {
+    const out = this.withSettings(model);
+    out.samples = Samples.list.map(Samples.encode);
+    if (round) {
+      const r = v => Math.abs(v) < 1e10 ? Math.round(v * 1e6) / 1e6 : v;
+      out.W = model.W.map(layer => layer.map(row => row.map(r)));
+      out.B = model.B.map(row => row.map(r));
+    }
+    this.commit(out, JSON.stringify(out));
+  },
+  touchMeta(model) {
+    const out = this.withSettings(model);
+    if (!fullJson) {
+      this.model = out;
+      this.json = null;
+    } else this.commit(out, JSON.stringify(out));
+  },
+  serialize() {
+    if (this.json === null) this.json = JSON.stringify(this.model);
+    return this.json;
+  }
+};
+
+/* ================= 規模プロファイル・負荷の見積もり ================= */
+const TPS = 2e-8, DEFAULT_PREVIEW_SIZE = 12;
+const now = () => typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now();
+function onProfileChange() {
+  const P = profile();
+  if (busy) return;
+  $('p-size').value = P.size; $('p-hidden').value = P.hidden; $('p-epochs').value = P.epochs; $('p-cap').value = P.cap; $('p-replay').value = P.replay;
+  checkStructure(); onSettingChange();
+  setStatus(`「${P.label}」の初期値を入力しました。各数値は自由に調整できます。構造の変更は、モデル作成時に適用されます。`);
+}
+function parseHidden() {
+  const fields = $('p-hidden').value.split(',').map(s => s.trim());
+  if (!fields.every(s => /^\d+$/.test(s))) return null;
+  const nodes = fields.map(Number);
+  return nodes.every(n => Number.isSafeInteger(n) && n > 0) ? nodes : null;
+}
+function updateEstimate() {
+  const est = $('estimate'), hid = parseHidden(), size = intOr($('p-size').valueAsNumber, 0, 0);
+  if (!hid || size < 1) { est.textContent = ''; return; }
+  const layers = [inN(size), ...hid, uiClasses.length], cfg = Settings.get();
+  const W = weightCount(layers);
+  const sec = cfg.epochs * (1 + cfg.replay) * W * TPS, kb = (W * 9.5 + cfg.cap * uiClasses.length * (inN(size) + 1)) / 1024;
+  const fmtSec = s => s < 1 ? '1秒未満' : s < 90 ? `約${Math.round(s)}秒` : `約${Math.round(s / 60)}分`, fmtKB = k => k < 1024 ? `約${Math.round(k)}KB` : `約${(k / 1024).toFixed(1)}MB`;
+  const heavy = sec > 30 || W > LARGE_MODEL_WEIGHTS;
+  est.className = heavy ? 'heavy' : '';
+  est.textContent = `概算：重み ${W.toLocaleString()}個 ／ モデルデータ ${fmtKB(kb)} ／ 1回の学習（1枚教えるとき） ${fmtSec(sec)}（参考値）` +
+    (heavy ? '。処理時間を短くするには、入力サイズや学習の周回数などを減らしてください。' : '');
+}
+
+/* ================= 構造パラメータの食い違い警告 ================= */
+function updateLrHint() {
+  const act = (Store.peek() || {}).act || $('p-act').value;
+  $('lr-hint').textContent = act === 'relu' ? '（ReLUの目安: 0.01〜0.03）' : '（シグモイドの目安: 0.05〜0.2。小さすぎると学習が進みにくい）';
+}
+function checkStructure() {
+  updateLrHint(); updateEstimate();
+  const warn = $('struct-warn'), els = ['p-size', 'p-fit', 'p-hidden', 'p-act', 'class-list'].map($), m = Store.peek();
+  els.forEach(e => e.classList.remove('changed')); warn.style.display = 'none';
+  if (!m) return;
+  const ui = [String($('p-size').valueAsNumber), $('p-fit').value, $('p-hidden').value.split(',').map(x => x.trim()).join(','), $('p-act').value, String(uiClasses.length)];
+  const cur = [String(m.size), m.fit, m.layers.slice(1, -1).join(','), m.act, String(m.classes.length)];
+  const names = ['画像サイズ', '切り取り方', '隠れ層', '活性化関数', '出力の数'], diff = [];
+  if (classLayoutChanged && uiClasses.length === m.classes.length) {
+    diff.push('出力を追加・削除しました');
+    els[4].classList.add('changed');
+  }
+  ui.forEach((v, i) => { if (v !== cur[i]) { diff.push(`${names[i]} ${cur[i]} → ${v}`); els[i].classList.add('changed'); } });
+  if (diff.length) {
+    warn.style.display = 'block';
+    warn.textContent = `未反映の構造変更（${diff.join(' / ')}）。現在のモデルで学習・判定を続けられます。変更を適用するにはモデルを作成し直してください。画像サイズ・切り取り方・ラベル構成を変える場合は、先に保存済みサンプルを削除してください。`;
+  }
+}
+
+/* ================= 画像の読み込みと前処理 ================= */
+const pv = $('preview'), av = $('ai-view');
+let currentImg = null, queue = [], imageRequest = 0, imageLoading = false;   // queue: 学習に使うFile（画像は学習時に1枚ずつ開いて解放する）
+function canvasContext(canvas) { const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('2Dキャンバスを利用できません'); return ctx; }
+function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = canvasContext(c); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; return [c, x]; }
+
+// 画像 → size×size×RGB の量子化ベクトル。大きな画像は半分ずつ縮めてから最終サイズへ。透過は白背景。
+function imageToVector(img, size, fit) {
+  let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+  if (fit === 'crop') { const s = Math.min(sw, sh); sx = (sw - s) / 2; sy = (sh - s) / 2; sw = sh = s; }
+  let cur = { el: img, sx, sy, sw, sh };
+  while (cur.sw > size * 2 || cur.sh > size * 2) {
+    const nw = Math.max(size, Math.ceil(cur.sw / 2)), nh = Math.max(size, Math.ceil(cur.sh / 2)), [c, x] = makeCanvas(nw, nh);
+    x.drawImage(cur.el, cur.sx, cur.sy, cur.sw, cur.sh, 0, 0, nw, nh);
+    cur = { el: c, sx: 0, sy: 0, sw: nw, sh: nh };
+  }
+  const [, x] = makeCanvas(size, size);
+  x.drawImage(cur.el, cur.sx, cur.sy, cur.sw, cur.sh, 0, 0, size, size);
+  const d = x.getImageData(0, 0, size, size).data, v = [];
+  for (let i = 0; i < d.length; i += 4) v.push(Samples.quantize(d[i] / 255), Samples.quantize(d[i + 1] / 255), Samples.quantize(d[i + 2] / 255));
+  return v;
+}
+function getInputVector(m) { return currentImg ? imageToVector(currentImg, m.size, m.fit) : null; }
+function getVectorSafe(m) {              // 画像なし→null / 処理失敗→undefined（理由を表示）
+  try { return getInputVector(m); } catch (e) { setStatus('画像の処理に失敗しました: ' + e.message, true); return undefined; }
+}
+function drawPreview() {
+  $('preview-stage').dataset.empty = String(!currentImg);
+  const pctx = pv.getContext('2d');
+  if (!pctx) return;
+  pctx.fillStyle = '#fff'; pctx.fillRect(0, 0, 200, 200);
+  if (!currentImg) return;
+  const k = Math.min(200 / currentImg.naturalWidth, 200 / currentImg.naturalHeight), w = currentImg.naturalWidth * k, h = currentImg.naturalHeight * k;
+  pctx.drawImage(currentImg, (200 - w) / 2, (200 - h) / 2, w, h);
+}
+function refreshAiView() { try { refreshAiViewCore(); } catch (e) { setStatus('画像の処理に失敗しました: ' + e.message, true); } }
+function refreshAiViewCore() {           // 「AIに入力される画像」を表示（モデルがあればそのsize/fit、無ければ設定欄の値）
+  drawAiView(currentImg, Store.peek());
+}
+function drawAiView(img, m) {
+  const size = m ? m.size : DEFAULT_PREVIEW_SIZE, fit = m ? m.fit : $('p-fit').value;
+  av.width = av.height = size;
+  const x = canvasContext(av);
+  if (!img) { x.fillStyle = '#eee'; x.fillRect(0, 0, size, size); return; }
+  const v = imageToVector(img, size, fit), id = x.createImageData(size, size);
+  for (let i = 0; i < size * size; i++) { id.data[i * 4] = v[i * 3] * 255; id.data[i * 4 + 1] = v[i * 3 + 1] * 255; id.data[i * 4 + 2] = v[i * 3 + 2] * 255; id.data[i * 4 + 3] = 255; }
+  x.putImageData(id, 0, 0);
+}
+function updateQueueInfo() { $('queue-info').textContent = queue.length ? `選択中の画像：${queue.length}枚${queue.length > 1 ? '（判定・プレビューは先頭の画像）' : ''}` : ''; renderTrainButtons(); }
+function readFile(file, method) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error || new Error('ファイルを読み取れません'));
+    reader.onabort = () => reject(new Error('読み込みが中断されました'));
+    reader[method](file);
+  });
+}
+async function readImage(file) {
+  let url;
+  try {
+    try {
+      if (typeof URL.createObjectURL === 'function' && typeof URL.revokeObjectURL === 'function') url = URL.createObjectURL(file);
+    } catch { /* 一時URLが作れないときは FileReader で読む */ }
+    const src = url || await readFile(file, 'readAsDataURL');
+    return await new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        if (img.naturalWidth && img.naturalHeight) resolve(img);
+        else reject(new Error('画像のサイズを読み取れません'));
+      };
+      img.onerror = () => reject(new Error('この画像を開けません。JPGかPNGで試してください'));
+      img.src = src;
+    });
+  } finally { if (url) URL.revokeObjectURL(url); }
+}
+async function loadFiles(list) {
+  if (busy || !list?.length) return;
+  const request = ++imageRequest;
+  const files = Array.from(list).filter(f => /^image\//.test(f.type) || /\.(?:jpe?g|png)$/i.test(f.name));
+  imageLoading = true;
+  $('file').value = '';
+  try {
+    if (!files.length) throw new Error('画像ファイル（JPG / PNG）を選んでください');
+    canvasContext(pv);
+    const selected = files.slice(0, MAX_BATCH);
+    let img, skipped = 0, lastError;
+    for (const file of selected) {
+      if (request !== imageRequest) return;
+      try {
+        img = await readImage(file);
+        if (request !== imageRequest) return;
+        const model = Store.peek();
+        drawAiView(img, model);
+        break;
+      } catch (e) {
+        img = null;
+        skipped++;
+        lastError = e;
+      }
+    }
+    if (request !== imageRequest) return;
+    if (!img) throw lastError;
+    currentImg = img;
+    queue = selected.slice(skipped);
+    drawPreview();
+    resetOutput();
+    updateQueueInfo();
+    const message = queue.length > 1
+      ? `${queue.length}枚を選びました${files.length > MAX_BATCH ? `（上限${MAX_BATCH}枚まで）` : ''}。学習するには正解のラベルを選んでください。`
+      : `画像を読み込みました（${img.naturalWidth}×${img.naturalHeight}）`;
+    setStatus(message + (skipped ? `（先頭の${skipped}枚は読み込めず除外）` : ''));
+  } catch (e) {
+    if (request === imageRequest) setStatus(e.message, true);
+  } finally {
+    if (request === imageRequest) imageLoading = false;
+  }
+}
+function clearImage() {
+  if (busy) return;
+  imageRequest++;
+  imageLoading = false;
+  currentImg = null;
+  queue = [];
+  $('file').value = '';
+  drawPreview();
+  resetOutput();
+  refreshAiView();
+  updateQueueInfo();
+  setStatus('画像の選択を解除しました。');
+}
+
+/* ================= 判定 ================= */
+function resetOutput() {
+  $('pred-label').textContent = '未判定'; $('pred-label').style.color = '';
+  outNames.forEach((n, i) => { $('bar-' + i).style.width = '0%'; $('val-' + i).textContent = '0%'; });
+}
+function predictImage() {
+  if (busy) return;
+  if (imageLoading) { setStatus('画像の読み込み中です'); return; }
+  const m = Store.load();
+  if (!m) { resetOutput(); return; }
+  const x = getVectorSafe(m);
+  if (x === undefined) { resetOutput(); return; }
+  if (!x) { resetOutput(); setStatus('判定する画像を選択してください。', true); return; }
+  const o = Model.forward(m, x).pop();
+  if (!o.every(isNum)) { resetOutput(); setStatus('判定できません。モデルの計算結果が数値の範囲を超えました。', true); return; }
+  const best = o.indexOf(Math.max(...o));
+  o.forEach((p, i) => { $('bar-' + i).style.width = (p * 100).toFixed(1) + '%'; $('val-' + i).textContent = (p * 100).toFixed(1) + '%'; });
+  $('pred-label').textContent = outNames[best]; $('pred-label').style.color = palette(best);
+}
+
+/* ================= 学習（非同期・多重実行ロック・発散/例外時ロールバック・Undo） ================= */
+let busy = false, undoJson = null;
+function setBusy(value) {
+  busy = value;
+  ta.readOnly = value;
+  document.querySelectorAll('button, input, select').forEach(control => { control.disabled = value; });
+}
+const LR_ERR = '学習率は0より大きい数を入れてください';
+function trainingError(cfg) {
+  if (!isNum(cfg.lr) || cfg.lr <= 0) return LR_ERR;
+  if (!isNum(cfg.wd) || cfg.wd < 0) return '重み減衰は0以上の数を入れてください';
+  return '';
+}
+
+async function trainLabel(label) {
+  if (busy) return;
+  if (imageLoading) { setStatus('画像の読み込み中です'); return; }
+  const model = Store.load();
+  if (!model) return;
+  if (!queue.length) { setStatus('学習に使う画像を選択してください。', true); return; }
+  const cfg = Settings.get(), prevList = Samples.list, name = model.classes[label];
+  const error = trainingError(cfg);
+  if (error) { setStatus(error, true); return; }
+
+  setBusy(true);
+  try {
+    const prevJson = Store.serialize();
+    const m = { ...model, W: model.W.map(layer => layer.map(row => row.slice())), B: model.B.map(row => row.slice()) };
+    // 1) 画像 → ベクトル。複数のときは1枚ずつ開いて縮小し、すぐ解放する
+    const vecs = []; let failed = 0;
+    if (queue.length === 1) vecs.push(getInputVector(m));
+    else for (let i = 0; i < queue.length; i++) {
+      setStatus(`画像を処理中… ${i + 1}/${queue.length}枚`); await tick();
+      try { vecs.push(imageToVector(await readImage(queue[i]), m.size, m.fit)); } catch (e) { failed++; }
+    }
+    if (!vecs.length) { setStatus('どの画像も処理できませんでした。JPG / PNG を選び直してください', true); return; }
+
+    // 2) 記憶へ追加（全く同じ画像＋ラベルは重複して記憶しない。上限超過はランダムに入れ替え）
+    Samples.list = prevList.slice();
+    const known = new Map(Samples.list.map(s => [Samples.encode(s), s])), fresh = new Set();
+    for (const x of vecs) {
+      const k = Samples.encode({ x, y: label });
+      let f = known.get(k);
+      if (!f) { f = { x, y: label }; Samples.list.push(f); known.set(k, f); }
+      fresh.add(f);
+    }
+    Samples.enforceCap(cfg.cap, fresh);
+    const pool = Samples.list.filter(s => !fresh.has(s));
+
+    // 3) 学習: 毎周、今回の全画像＋記憶から各出力に均等に選んだ復習をシャッフル。重いモデルでも画面が固まらないよう、50msごとに進み具合を出して譲る
+    setStatus(`学習中… 0/${cfg.epochs}周`);
+    await tick();
+    let t0 = now();
+    for (let e = 0; e < cfg.epochs; e++) {
+      for (const s of shuffle([...fresh, ...Samples.pickBalanced(pool, cfg.replay)])) {
+        Model.train(m, cfg.aug ? Samples.augment(s.x, m.size) : s.x, s.y, cfg.lr, cfg.wd);
+        if (now() - t0 > 50) { setStatus(`学習中… ${e + 1}/${cfg.epochs}周`); await tick(); t0 = now(); }
+      }
+      if (!Model.isFinite(m)) {
+        Samples.list = prevList;
+        setStatus(`計算が不安定になったため、学習を中断して元に戻しました。現在の学習率（${cfg.lr}）を下げてください。目安: ${+(cfg.lr / 5).toPrecision(2)} 以下。`, true);
+        return;
+      }
+    }
+    const ev = await Samples.evaluate(m);
+    Store.save(m, { round: true });
+    undoJson = prevJson;
+    setStatus(`「${name}」を${fresh.size}枚学習${failed ? `（${failed}枚は読み込めず除外）` : ''}（記憶${Samples.list.length}枚から毎周 今回${fresh.size}枚＋復習${Math.min(cfg.replay, pool.length)}枚 × ${cfg.epochs}周）／ 記憶サンプルでの損失 ${ev.loss.toFixed(3)}・正解率 ${(ev.acc * 100).toFixed(0)}%`);
+    updateDatasetInfo();
+  } catch (e) {                          // 想定外のエラー → 「学習中…」のまま固まらず、学習前に戻す
+    Samples.list = prevList;
+    updateDatasetInfo();
+    setStatus(`学習を完了できなかったため、元の状態に戻しました。詳細：${e.message}`, true);
+    return;
+  } finally { setBusy(false); }
+  predictImage();
+}
+
+function undoTrain() {
+  if (busy) return;
+  if (!undoJson) { setStatus('取り消せる学習がありません', true); return; }
+  const cfg = Settings.get(), cond = $('p-cond').value;
+  const design = readDesign(), preset = $('p-profile').value;
+  const json = undoJson;
+  try { Store.adopt(json); } catch (e) { setStatus('取り消しに失敗しました: ' + e.message, true); return; }
+  undoJson = null;
+  Settings.put(cfg);
+  $('p-profile').value = preset;
+  $('p-cond').value = cond;
+  applyDesign(design);
+  updateCondView();
+  Store.touchMeta(Store.model);
+  updateClassError();
+  renderClassList();
+  renderOutputs(currentOutNames());
+  updateDatasetInfo();
+  checkStructure();
+  setStatus('直前の学習を取り消しました。重みとサンプルを学習前の状態に戻しました。');
+}
+
+/* ================= 画面操作 ================= */
+async function generateModel() {
+  if (busy) return;
+  const size = $('p-size').valueAsNumber, hidden = parseHidden(), names = cleanNames();
+  if (!validNames(uiClasses)) { setStatus('分類ラベルは2〜20件です。すべて異なる名前を入力してください。', true); return; }
+  if (!validSize(size)) { setStatus('入力サイズには4以上の整数を入力してください。', true); return; }
+  if (!hidden) { setStatus('隠れ層のノード数は正の整数をカンマで区切って入力してください。', true); return; }
+  const large = weightCount([inN(size), ...hidden, names.length]) > LARGE_MODEL_WEIGHTS;
+  const cur = Store.model;
+  if (Samples.list.length && (classLayoutChanged || (Samples.list[0].x.length !== inN(size)) || (cur && (cur.classes.length !== names.length || cur.fit !== $('p-fit').value)))) { setStatus('記憶したサンプルと、画像サイズ・切り取り方・出力の構成が合いません。先に「サンプルを削除」を押してください', true); return; }
+  if (cur || large) {
+    const notice = [
+      cur ? '学習済みの重みを初期化します。保存済みのサンプルは引き継がれます。' : '',
+      large ? '大きなモデルの作成には時間とメモリが必要です。端末によっては処理が中断されることがあります。' : ''
+    ].filter(Boolean).join(' ');
+    if (!await confirmReplace(notice, 'モデルを作成')) return;
+  }
+  const error = trainingError(Settings.get());
+  if (error) { setStatus(error, true); return; }
+  let m;
+  try {
+    m = Model.create(hidden, $('p-act').value, size, $('p-fit').value, names);
+    const pendingLayout = classLayoutChanged;
+    classLayoutChanged = false;
+    try { Store.save(m, { round: true }); }
+    catch (e) { classLayoutChanged = pendingLayout; throw e; }
+  } catch (e) { setStatus('モデルを作成できません: ' + e.message, true); return; }
+  undoJson = null;
+  renderOutputs(m.classes);
+  setStatus(`モデルを作成しました（構造：${m.layers.join(' → ')} / ${m.act} / 画像${size}×${size} / 出力${names.length}個）`);
+  checkStructure(); refreshAiView(); updateDatasetInfo();
+}
+function applyJsonEdit() {
+  if (busy || ta.value === Store.str) return;
+  if (!Store.load()) renderOutputs(currentOutNames());
+  checkStructure();
+}
+function onModelEdit() {
+  if (busy) return;
+  const pending = ta.value !== Store.str;
+  const large = ta.value.length > TA_LIMIT || (Store.str?.length ?? 0) > TA_LIMIT;
+  showJsonEditHint(pending && large);
+  if (pending && !large) applyJsonEdit();
+}
+function onSettingChange() {
+  if (busy) return;
+  updateDatasetInfo(); updateCondView(); updateEstimate();
+  saveSettings();
+  const error = trainingError(Settings.get());
+  if (error) setStatus(error + '（この項目の前回値は保持されます）', true);
+  const names = currentOutNames();
+  if (names.length !== outNames.length || names.some((name, index) => name !== outNames[index])) renderOutputs(names);
+}
+function clearModel() {
+  if (busy) return;
+  ta.value = ''; Store.reset(); Samples.list = []; undoJson = null;
+  updateDatasetInfo(); renderOutputs(currentOutNames()); resetOutput(); checkStructure(); refreshAiView();
+  setStatus('モデルと保存済みサンプルを消去しました。', true);
+}
+function resetDataset() {
+  if (busy) return;
+  const m = Store.load();
+  if (!m) return;
+  Samples.list = []; undoJson = null;
+  Store.save(m);
+  updateDatasetInfo(); setStatus('保存済みのサンプルを削除しました。');
+}
+async function copyModel() {
+  if (busy) return;
+  const m = Store.load();
+  if (!m) return;
+  const text = Store.serialize();
+  try {
+    if (typeof navigator.clipboard?.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      setStatus('モデルのJSONをコピーしました。');
+      return;
+    }
+  } catch { /* 権限や実行環境により使えない場合は別の方法を試す */ }
+  const copyField = document.createElement('textarea');
+  copyField.value = text;
+  copyField.readOnly = true;
+  copyField.style.cssText = 'position:fixed;left:-9999px;top:0';
+  const focused = document.activeElement;
+  let copied = false;
+  try {
+    document.body.appendChild(copyField);
+    copyField.select();
+    copied = typeof document.execCommand === 'function' && document.execCommand('copy');
+  } catch { /* 失敗時は保存方法を案内する */ }
+  finally { copyField.remove(); focused?.focus(); }
+  setStatus(copied ? 'モデルのJSONをコピーしました。' : 'クリップボードにコピーできません。「JSONを保存」で書き出せます。', !copied);
+}
+
+/* ================= JSONファイルの保存・読み込み ================= */
+function saveJsonFile() {
+  if (busy) return;
+  const m = Store.load();
+  if (!m) return;
+  const text = Store.serialize();
+  const base = String(m.condition || 'model').replace(/[\\/:*?"<>|\s\x00-\x1f]+/g, '_').replace(/^\.+|\.+$/g, '');
+  const stem = Array.from(base).slice(0, 40).join('');
+  const name = (!stem || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(stem) ? 'model' : stem) + '.json';
+  try {
+    const a = el('a', { download: name });
+    if (!('download' in a) || typeof URL.createObjectURL !== 'function' || typeof URL.revokeObjectURL !== 'function') {
+      throw new Error('この画面ではファイルのダウンロードを利用できません。「コピー」を試してください。');
+    }
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    try { a.href = url; document.body.appendChild(a); a.click(); }
+    finally { a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); }
+    setStatus(`「${name}」のダウンロードを開始しました。`);
+  } catch (e) { setStatus('保存に失敗しました: ' + e.message, true); }
+}
+async function loadJsonFile(file) {
+  if (busy || !file) return;
+  if ((Store.model || ta.value.trim()) && !await confirmReplace('現在のモデルを、選択したJSONファイルで置き換えますか？')) {
+    $('json-file').value = '';
+    return;
+  }
+  setBusy(true);
+  try {
+    const json = typeof file.text === 'function' ? await file.text() : await readFile(file, 'readAsText');
+    Store.adopt(json);
+    undoJson = null;
+    setStatus(`「${file.name}」を読み込みました（サンプル${Samples.list.length}枚）`);
+  } catch (e) { setStatus(`「${file.name}」を読み込めません: ${e.message}`, true); }
+  finally { $('json-file').value = ''; setBusy(false); }
+}
+
+/* ================= 初期化 ================= */
+$('add-class').addEventListener('click', addClass);
+$('generate-model').addEventListener('click', generateModel);
+$('browse-json').addEventListener('click', () => $('json-file').click());
+$('clear-image').addEventListener('click', clearImage);
+$('predict-image').addEventListener('click', predictImage);
+$('undo-train').addEventListener('click', undoTrain);
+$('reset-dataset').addEventListener('click', resetDataset);
+$('save-json').addEventListener('click', saveJsonFile);
+showFullJson.addEventListener('change', changeJsonDisplay);
+$('apply-json').addEventListener('click', applyJsonEdit);
+$('copy-json').addEventListener('click', copyModel);
+$('clear-model').addEventListener('click', clearModel);
+ta.addEventListener('input', onModelEdit);
+$('p-profile').addEventListener('change', onProfileChange);
+['p-lr', 'p-epochs', 'p-wd', 'p-aug', 'p-cap', 'p-replay', 'p-cond'].forEach(id => $(id).addEventListener('change', onSettingChange));
+['p-size', 'p-hidden', 'p-fit', 'p-act', 'p-epochs', 'p-replay', 'p-cap'].forEach(id => $(id).addEventListener('input', checkStructure));
+$('p-cond').addEventListener('input', updateCondView);
+Object.values(DESIGN_FIELDS).forEach(id => $(id).addEventListener('change', saveSettings));
+$('file').addEventListener('change', e => { loadFiles(e.target.files); });
+$('json-file').addEventListener('change', e => { loadJsonFile(e.target.files[0]); });
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => loadFiles(e.dataTransfer?.files));
+window.addEventListener('dragover', e => e.preventDefault());     // 枠外にドロップしてページが画像に遷移するのを防ぐ
+window.addEventListener('drop', e => e.preventDefault());
+renderClassList(); renderOutputs(currentOutNames());
+drawPreview(); refreshAiView(); updateCondView(); updateDatasetInfo(); checkStructure(); updateQueueInfo();
+</script>
+<script src="patch.js"></script>
+</body>
+</html>
