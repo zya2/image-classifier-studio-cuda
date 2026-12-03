@@ -1,0 +1,65 @@
+cmake_minimum_required(VERSION 3.24)
+project(image-classifier-studio-cuda CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+option(ENABLE_CUDA "Build with CUDA acceleration (falls back to CPU at runtime when no GPU)" ON)
+
+set(CORE_SOURCES
+    src/model.cpp
+    src/json.cpp
+)
+
+if(ENABLE_CUDA)
+    include(CheckLanguage)
+    check_language(CUDA)
+endif()
+
+set(USE_CUDA OFF)
+if(ENABLE_CUDA AND CMAKE_CUDA_COMPILER)
+    enable_language(CUDA)
+    set(CMAKE_CUDA_STANDARD 17)
+    if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
+        set(CMAKE_CUDA_ARCHITECTURES "61;70;75;80;86;89;90")
+    endif()
+    find_package(CUDAToolkit REQUIRED)
+    set(USE_CUDA ON)
+    message(STATUS "CUDA enabled: ${CMAKE_CUDA_COMPILER}")
+else()
+    message(STATUS "CUDA not available in this build: CPU-only binary")
+endif()
+
+if(USE_CUDA)
+    add_library(cuda_engine STATIC src/cuda_engine.cu)
+    target_include_directories(cuda_engine PRIVATE src)
+    set_target_properties(cuda_engine PROPERTIES CUDA_RUNTIME_LIBRARY Static)
+    target_link_libraries(cuda_engine PRIVATE CUDA::cudart_static)
+    set(ENGINE_LIB cuda_engine)
+else()
+    add_library(cuda_engine STATIC src/cuda_engine_stub.cpp)
+    target_include_directories(cuda_engine PRIVATE src)
+    set(ENGINE_LIB cuda_engine)
+endif()
+
+add_library(core STATIC ${CORE_SOURCES})
+target_include_directories(core PUBLIC src)
+target_link_libraries(core PUBLIC ${ENGINE_LIB})
+
+if(WIN32)
+    add_executable(image-classifier-studio WIN32 src/main.cpp)
+    target_link_libraries(image-classifier-studio PRIVATE core)
+    if(MSVC)
+        target_compile_options(image-classifier-studio PRIVATE /utf-8)
+        target_compile_options(core PRIVATE /utf-8)
+    endif()
+    set_target_properties(image-classifier-studio PROPERTIES OUTPUT_NAME "ImageClassifierStudio")
+endif()
+
+option(BUILD_TESTS "Build core tests" ON)
+if(BUILD_TESTS)
+    enable_testing()
+    add_executable(core_tests tests/core_tests.cpp)
+    target_link_libraries(core_tests PRIVATE core)
+    add_test(NAME core_tests COMMAND core_tests)
+endif()
