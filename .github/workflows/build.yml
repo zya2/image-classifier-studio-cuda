@@ -15,7 +15,15 @@ jobs:
         uses: Jimver/cuda-toolkit@v0.2.19
         with:
           cuda: "12.4.0"
-          method: network
+          method: local
+
+      - name: Verify CUDA
+        shell: pwsh
+        run: |
+          $nvcc = Join-Path $env:CUDA_PATH 'bin/nvcc.exe'
+          if (!(Test-Path $nvcc)) { throw "nvcc not found at $nvcc" }
+          & $nvcc --version
+          echo "CUDACXX=$nvcc" >> $env:GITHUB_ENV
 
       - name: Configure
         run: cmake -S . -B build -A x64 -DENABLE_CUDA=ON
