@@ -10,8 +10,8 @@ let api = null; // native functions, or null when the DLL cannot be loaded
 try {
   koffi = require('koffi');
   const dllPath = app.isPackaged
-    ? path.join(process.resourcesPath, 'cuda_engine.dll')
-    : path.join(__dirname, 'native', 'cuda_engine.dll');
+    ? path.join(process.resourcesPath, 'ics_cuda.dll')
+    : path.join(__dirname, 'native', 'ics_cuda.dll');
   if (fs.existsSync(dllPath)) {
     const lib = koffi.load(dllPath);
     api = {
