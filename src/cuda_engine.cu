@@ -124,8 +124,10 @@ bool CudaEngine::init(const Model& m) {
         std::vector<double> flat;
         flat.reserve(wn);
         for (auto& row : m.W[l]) for (double v : row) flat.push_back(v);
-        CKV(cudaMemcpy(w, flat.data(), wn * sizeof(double), cudaMemcpyHostToDevice));
-        CKV(cudaMemcpy(b, m.B[l].data(), (size_t)m.layers[l + 1] * sizeof(double), cudaMemcpyHostToDevice));
+        if (cudaMemcpy(w, flat.data(), wn * sizeof(double), cudaMemcpyHostToDevice) != cudaSuccess ||
+            cudaMemcpy(b, m.B[l].data(), (size_t)m.layers[l + 1] * sizeof(double), cudaMemcpyHostToDevice) != cudaSuccess) {
+            cudaFree(w); cudaFree(b); impl->freeAll(); delete impl; return false;
+        }
         impl->dW.push_back(w); impl->dB.push_back(b);
     }
     for (int l = 0; l < L; ++l) {
@@ -165,10 +167,10 @@ std::vector<double> CudaEngine::forward(const double* x) {
     std::vector<double> out;
     if (!ready_ || !impl_) return out;
     Impl& im = *impl_;
-    CKV(cudaMemcpy(im.dActs[0], x, (size_t)im.layers[0] * sizeof(double), cudaMemcpyHostToDevice));
+    if (cudaMemcpy(im.dActs[0], x, (size_t)im.layers[0] * sizeof(double), cudaMemcpyHostToDevice) != cudaSuccess) return out;
     if (!im.forwardDevice()) return out;
     out.assign(im.layers.back(), 0.0);
-    CKV(cudaMemcpy(out.data(), im.dActs.back(), out.size() * sizeof(double), cudaMemcpyDeviceToHost));
+    if (cudaMemcpy(out.data(), im.dActs.back(), out.size() * sizeof(double), cudaMemcpyDeviceToHost) != cudaSuccess) return std::vector<double>();
     return out;
 }
 
